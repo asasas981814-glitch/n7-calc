@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一番賞精準抽價計算機 (多抽優惠歷史版)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-gray-100 min-h-screen py-10 px-4 flex flex-col items-center space-y-6">
+
+    <!-- 主計算機卡片 -->
+    <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md">
+        <h1 class="text-2xl font-bold text-gray-800 text-center mb-6">🎯 一番賞抽價計算機</h1>
+        
+        <div class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">成本 ($)</label>
+                    <input type="number" id="cost" placeholder="請輸入成本" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">總抽數</label>
+                    <input type="number" id="tickets" placeholder="請輸入抽數" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">倍率 (例: 1.3)</label>
+                <input type="number" id="multiplier" placeholder="請輸入倍率" step="0.05" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div class="pt-4 border-t border-gray-100 space-y-3">
+                <label class="block text-sm font-semibold text-gray-800">🎁 選擇開套優惠方案</label>
+                
+                <div class="flex items-center space-x-2 cursor-pointer">
+                    <input type="checkbox" id="promo10get5" class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4">
+                    <span class="text-sm text-gray-700">開套 10 送 5</span>
+                </div>
+
+                <div class="flex items-center space-x-2 cursor-pointer">
+                    <input type="checkbox" id="promo10half" class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4">
+                    <span class="text-sm text-gray-700">開套 10 抽半價</span>
+                </div>
+
+                <div id="groupWrapper" class="pl-6 pt-1 hidden">
+                    <label class="block text-xs font-medium text-gray-500 mb-1">套用優惠組數 (x)</label>
+                    <input type="number" id="groupCount" placeholder="組數" min="1" class="w-24 px-3 py-1 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                </div>
+            </div>
+        </div>
+
+        <button onclick="calculatePrice()" class="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition shadow-md">
+            開始計算定價
+        </button>
+
+        <div class="mt-8 border-t pt-6 space-y-3">
+            <div class="flex justify-between items-center mb-2">
+                <h2 class="text-lg font-semibold text-gray-800">📊 建議定價結果</h2>
+                <span id="formulaTag" class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">格式：尚未計算</span>
+            </div>
+            
+            <div class="bg-red-50 p-2.5 rounded-xl border border-red-100 text-xs text-red-600 space-y-0.5 font-medium">
+                <p>• 單抽規則 (K)：原始計算值 X 四捨五入到十位數後 + 10 元</p>
+                <p>• 多抽方案：3抽 (K*3-10) / 5抽 (K*5-30) / 10抽 (X*10)</p>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-blue-50 p-3 rounded-xl border border-blue-100">
+                    <div class="text-xs text-blue-600 font-medium">單抽總價 (K)</div>
+                    <div class="text-xl font-bold text-blue-900" id="res1">$-</div>
+                </div>
+                <div class="bg-green-50 p-3 rounded-xl border border-green-100">
+                    <div class="text-xs text-green-600 font-medium">3 抽建議價</div>
+                    <div class="text-xl font-bold text-green-900" id="res3">$-</div>
+                </div>
+                <div class="bg-yellow-50 p-3 rounded-xl border border-yellow-100">
+                    <div class="text-xs text-yellow-600 font-medium">5 抽建議價</div>
+                    <div class="text-xl font-bold text-yellow-900" id="res5">$-</div>
+                </div>
+                <div class="bg-purple-50 p-3 rounded-xl border border-purple-100">
+                    <div class="text-xs text-purple-600 font-medium">10 抽建議價</div>
+                    <div class="text-xl font-bold text-purple-900" id="res10">$-</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 歷史紀錄區塊 -->
+    <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-2xl">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                📜 計算歷史紀錄
+            </h2>
+            <button onclick="clearHistory()" class="text-xs bg-gray-200 hover:bg-red-100 hover:text-red-600 text-gray-600 px-3 py-1.5 rounded-lg transition font-medium">
+                🗑️ 清除紀錄
+            </button>
+        </div>
+        
+        <div class="overflow-x-auto border border-gray-100 rounded-xl">
+            <table class="w-full text-sm text-left text-gray-600 min-w-[500px]">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-100">
+                    <tr>
+                        <th class="px-4 py-3">條件 (成本/抽數/倍率)</th>
+                        <th class="px-4 py-3">套用方案</th>
+                        <th class="px-4 py-3 text-blue-600">單抽 (K)</th>
+                        <th class="px-4 py-3 text-green-600">3 抽</th>
+                        <th class="px-4 py-3 text-yellow-600">5 抽</th>
+                        <th class="px-4 py-3 text-purple-600">10 抽</th>
+                    </tr>
+                </thead>
+                <tbody id="historyBody" class="divide-y divide-gray-100">
+                    <tr id="noHistoryRow">
+                        <td colspan="6" class="px-4 py-8 text-center text-gray-400 italic">暫無歷史紀錄</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const chk10get5 = document.getElementById('promo10get5');
+        const chk10half = document.getElementById('promo10half');
+        const groupWrapper = document.getElementById('groupWrapper');
+        const formulaTag = document.getElementById('formulaTag');
+        const historyBody = document.getElementById('historyBody');
+        
+        function toggleGroupInput() {
+            if (chk10get5.checked || chk10half.checked) {
+                groupWrapper.classList.remove('hidden');
+            } else {
+                groupWrapper.classList.add('hidden');
+            }
+        }
+        chk10get5.addEventListener('change', toggleGroupInput);
+        chk10half.addEventListener('change', toggleGroupInput);
+
+        function calculatePrice() {
+            const cost = parseFloat(document.getElementById('cost').value) || 0;
+            const tickets = parseInt(document.getElementById('tickets').value) || 0;
+            const multiplier = parseFloat(document.getElementById('multiplier').value) || 0;
+            const x_group = parseInt(document.getElementById('groupCount').value) || 1;
+
+            if (cost <= 0 || tickets <= 0 || multiplier <= 0) {
+                alert("請填寫正確且大於 0 的成本、總抽數與倍率！");
+                return;
+            }
+
+            let finalTickets = tickets;
+            let planText = "正常無優惠";
+            
+            if (chk10get5.checked && chk10half.checked) {
+                finalTickets = tickets - (10 * x_group);
+                planText = `方案 2+3 (${x_group}組)`;
+                formulaTag.innerText = "格式：方案 2 + 3 並用";
+                formulaTag.className = "text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded";
+            } else if (chk10get5.checked) {
+                finalTickets = tickets - (5 * x_group);
+                planText = `10送5 (${x_group}組)`;
+                formulaTag.innerText = "格式：方案 2 (10送5)";
+                formulaTag.className = "text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded";
+            } else if (chk10half.checked) {
+                finalTickets = tickets - (5 * x_group);
+                planText = `10抽半價 (${x_group}組)`;
+                formulaTag.innerText = "格式：方案 3 (10抽半價)";
+                formulaTag.className = "text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded";
+            } else {
+                finalTickets = tickets;
+                formulaTag.innerText = "格式：正常無優惠";
+                formulaTag.className = "text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded";
+            }
+
+            if (finalTickets <= 0) {
+                alert("優惠扣除的抽數大於或等於總抽數，請重新確認組數！");
+                return;
+            }
+
+            // 1. 原始單抽價格 (X)
+            const X = (cost * multiplier) / finalTickets;
+            
+            // 2. 最終單抽價 (K)
+            const K = (Math.round(X / 10) * 10) + 10;
+
+            // 3. 套用多抽折扣公式
+            const price1 = K;
+            const price3 = (K * 3) - 10;
+            const price5 = (K * 5) - 30;
+            const price10 = Math.round(X * 10);
+
+            // 4. 輸出到網頁畫面上
+            document.getElementById('res1').innerText = `$${price1}`;
+            document.getElementById('res3').innerText = `$${price3}`;
+            document.getElementById('res5').innerText = `$${price5}`;
+            document.getElementById('res10').innerText = `$${price10}`;
+
+            // 5. 新增到歷史紀錄
+            addHistoryRow(cost, tickets, multiplier, planText, price1, price3, price5, price10);
+        }
+
+        function addHistoryRow(cost, tickets, multiplier, plan, p1, p3, p5, p10) {
+            const noHistoryRow = document.getElementById('noHistoryRow');
+            if (noHistoryRow) {
+                noHistoryRow.remove();
+            }
+
+            const tr = document.createElement('tr');
+            tr.className = "hover:bg-gray-50 transition text-gray-700 font-medium";
+            tr.innerHTML = `
+                <td class="px-4 py-3 text-xs text-gray-500">
+                    <div>成本: $${cost}</div>
+                    <div>抽數: ${tickets} 抽 / 倍率: ${multiplier}</div>
+                </td>
+                <td class="px-4 py-3 text-xs">${plan}</td>
+                <td class="px-4 py-3 text-blue-700 font-bold">$${p1}</td>
+                <td class="px-4 py-3 text-green-700 font-bold">$${p3}</td>
+                <td class="px-4 py-3 text-yellow-700 font-bold">$${p5}</td>
+                <td class="px-4 py-3 text-purple-700 font-bold">$${p10}</td>
+            `;
+
+            historyBody.insertBefore(tr, historyBody.firstChild);
+        }
+
+        function clearHistory() {
+            historyBody.innerHTML = `
+                <tr id="noHistoryRow">
+                    <td colspan="6" class="px-4 py-8 text-center text-gray-400 italic">暫無歷史紀錄</td>
+                </tr>
+            `;
+        }
+    </script>
+</body>
+</html>
